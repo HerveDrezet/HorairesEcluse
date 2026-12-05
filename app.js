@@ -4,7 +4,8 @@
  * Horaires écluse — version web.
  *
  * Même logique que les apps Android (module :shared) :
- *  - horaires : service maison, deux créneaux par jour (am / pm) ;
+ *  - horaires : fichier JSON publié avec la page, deux créneaux par jour
+ *    (am / pm), filtrés ici par date (plus de script PHP côté serveur) ;
  *  - météo et vent : Open-Meteo, condition dominante et vent établi max
  *    sur la fenêtre « sas ouvert » (à défaut, sur la journée) ;
  *  - rafraîchissement tant que la page est visible.
@@ -12,7 +13,12 @@
 
 // ─── Configuration ─────────────────────────────────────────────────────────
 
-const API_HORAIRES = 'https://serveurhd.myds.me/ecluse/api_horaires.php';
+/**
+ * Horaires publiés dans le même dépôt que la page. Chemin relatif, sans « / »
+ * au début : fonctionne en local comme dans le sous-dossier de GitHub Pages.
+ * Attention à la casse : le nom doit correspondre exactement au fichier.
+ */
+const FICHIER_HORAIRES = 'horaireEcluse.json';
 const API_METEO = 'https://api.open-meteo.com/v1/forecast';
 
 /** Écluse de Deauville (Calvados), à l'embouchure de la Touques. */
@@ -122,7 +128,11 @@ function heuresFenetre(jour, de, a) {
 async function telechargerJson(url) {
   const reponse = await fetch(url, { headers: { Accept: 'application/json' }, cache: 'no-store' });
   if (!reponse.ok) throw new Error(`Réponse HTTP ${reponse.status}`);
-  return reponse.json();
+  try {
+    return await reponse.json();
+  } catch {
+    throw new Error('Données reçues invalides (JSON illisible)');
+  }
 }
 
 /** Nettoie une heure ; null pour les remplisseurs type « - ». */
@@ -154,15 +164,22 @@ function creneau(entree, suffixe) {
   };
 }
 
-/** Tous les horaires publiés à partir d'aujourd'hui. */
+/**
+ * Horaires publiés d'aujourd'hui à dans un an (même fenêtre qu'avec l'ancien
+ * script PHP). Le fichier complet est chargé puis filtré ici : les dates
+ * AAAA-MM-JJ se comparent directement comme des chaînes.
+ */
 async function chargerHoraires() {
   const debut = aujourdhuiIso();
-  // Le service exige un `fin` : on demande large, il renvoie ce dont il dispose.
   const fin = ajouterJours(debut, 366);
-  const racine = await telechargerJson(`${API_HORAIRES}?debut=${debut}&fin=${fin}`);
-  if (racine.erreur) throw new Error(racine.erreur);
+  // `?v=` contourne les caches (navigateur, GitHub Pages) : on lit toujours la
+  // dernière version publiée. Le service worker laisse passer ces requêtes.
+  const racine = await telechargerJson(`${FICHIER_HORAIRES}?v=${Date.now()}`);
+  if (!racine || typeof racine !== 'object' || Array.isArray(racine)) {
+    throw new Error('Fichier des horaires invalide');
+  }
   return Object.keys(racine)
-    .filter((cle) => /^\d{4}-\d{2}-\d{2}$/.test(cle) && cle >= debut)
+    .filter((cle) => /^\d{4}-\d{2}-\d{2}$/.test(cle) && cle >= debut && cle <= fin)
     .sort()
     .map((date) => ({
       date,

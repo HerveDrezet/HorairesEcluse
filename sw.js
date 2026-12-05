@@ -2,7 +2,7 @@
 // l'interface. Les fichiers de l'app sont pris sur le réseau en priorité (pour
 // recevoir les mises à jour), le cache ne sert qu'en secours. Les données
 // (horaires, météo) ne sont jamais mises en cache ici.
-const CACHE = 'ecluse-v1';
+const CACHE = 'ecluse-v2';
 const FICHIERS = [
   './',
   'index.html',
@@ -28,10 +28,10 @@ self.addEventListener('activate', (e) => {
 
 self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
-  // Hors app : autre site, requête avec paramètres ou script PHP (l'API des
-  // horaires peut être servie depuis le même NAS) → laissé au navigateur.
+  // Hors app : autre site (météo) ou requête avec paramètres (les horaires
+  // sont chargés avec `?v=…`) → laissé au navigateur, jamais mis en cache.
   if (e.request.method !== 'GET' || url.origin !== self.location.origin) return;
-  if (url.search || url.pathname.endsWith('.php')) return;
+  if (url.search) return;
   e.respondWith(
     fetch(e.request)
       .then((reponse) => {
