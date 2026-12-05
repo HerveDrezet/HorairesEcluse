@@ -1,0 +1,16 @@
+{
+  "name": "Horaires écluse",
+  "short_name": "Ecluse",
+  "description": "Horaires de l'écluse de Deauville, avec météo et vent par créneau.",
+  "lang": "fr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#12333F",
+  "theme_color": "#12333F",
+  "icons": [
+    { "src": "icons/ecluse_192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/ecluse_512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/ecluse_mono_512.png", "sizes": "512x512", "type": "image/png", "purpose": "monochrome" }
+  ]
+}
